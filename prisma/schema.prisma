@@ -1,0 +1,93 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum RoadmapStatus {
+  DRAFT
+  ACTIVE
+  COMPLETED
+  ARCHIVED
+}
+
+enum MilestoneStatus {
+  PLANNED
+  IN_PROGRESS
+  COMPLETED
+  DEFERRED
+}
+
+model UserProfile {
+  id                    String                 @id @default(cuid())
+  createdAt             DateTime               @default(now())
+  updatedAt             DateTime               @updatedAt
+  email                 String                 @unique
+  displayName           String?
+  avatarUrl             String?
+  headline              String?
+  bio                   String?
+  riskTolerance         String?
+  householdIncomeCents  Int?
+  investableAssetsCents Int?
+  roadmaps              Roadmap[]
+}
+
+model Roadmap {
+  id                      String                    @id @default(cuid())
+  createdAt               DateTime                  @default(now())
+  updatedAt               DateTime                  @updatedAt
+  title                   String
+  description             String?
+  status                  RoadmapStatus             @default(DRAFT)
+  targetNetWorthCents     Int?
+  riskTolerance           String?
+  horizonMonths           Int?
+  userProfileId           String
+  userProfile             UserProfile               @relation(fields: [userProfileId], references: [id], onDelete: Cascade)
+  milestones              RoadmapMilestone[]
+  propertyRecommendations PropertyRecommendation[]
+
+  @@index([userProfileId])
+}
+
+model RoadmapMilestone {
+  id                String          @id @default(cuid())
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+  title             String
+  description       String?
+  sequence          Int             @default(0)
+  status            MilestoneStatus @default(PLANNED)
+  targetAmountCents Int?
+  targetDate        DateTime?
+  roadmapId         String
+  roadmap           Roadmap         @relation(fields: [roadmapId], references: [id], onDelete: Cascade)
+
+  @@index([roadmapId])
+}
+
+model PropertyRecommendation {
+  id                       String   @id @default(cuid())
+  createdAt                DateTime @default(now())
+  updatedAt                DateTime @updatedAt
+  headline                 String
+  addressLine1             String
+  addressLine2             String?
+  city                     String
+  state                    String
+  postalCode               String
+  country                  String   @default("USA")
+  priceCents               Int
+  monthlyRentEstimateCents Int?
+  capRate                  Float?
+  cashOnCashReturn         Float?
+  notes                    String?
+  roadmapId                String
+  roadmap                  Roadmap  @relation(fields: [roadmapId], references: [id], onDelete: Cascade)
+
+  @@index([roadmapId])
+}
